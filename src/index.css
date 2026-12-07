@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+@theme {
+  --font-heading: "Plus Jakarta Sans", sans-serif;
+  --font-body: "DM Sans", sans-serif;
+
+  --color-rewear-primary: #8F6A6E;
+  --color-rewear-primary-dark: #7A575B;
+  --color-rewear-secondary: #8A9A86;
+  --color-rewear-tertiary: #D48B72;
+  --color-rewear-charcoal: #3F4343;
+  --color-rewear-cream: #FAF7F2;
+  --color-rewear-sand: #EFEAE4;
+  --color-rewear-border: #EAE3DB;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-body);
+    background-color: var(--color-rewear-cream);
+    color: var(--color-rewear-charcoal);
+  }
+
+  h1, h2, h3, h4, button, label {
+    font-family: var(--font-heading);
+  }
+}
