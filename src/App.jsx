@@ -33,7 +33,14 @@ export default function App() {
             />
             <Route
               path="/try-on"
-              element={<VirtualTryOn onAddToCart={(item) => setCart([...cart, item])} />}
+              element={
+                <VirtualTryOn
+                  wishlist={wishlist}
+                  onToggleWishlist={toggleWishlist}
+                  cart={cart}
+                  onAddToCart={(item) => setCart((prev) => [...prev, item])}
+                />
+              }
             />
             <Route path="/auth" element={<Auth />} />
             <Route path="/seller/wardrobe" element={<SellerWardrobe />} />
