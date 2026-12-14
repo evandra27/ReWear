@@ -4,12 +4,13 @@ import ProductCard from '../components/ProductCard';
 import { mockProducts } from '../data/mockProduct';
 
 export default function Wishlist({
+  products = mockProducts,
   wishlist = [],
   onToggleWishlist,
   cart = [],
   onAddToCart,
 }) {
-  const wishlistedProducts = mockProducts.filter((item) =>
+  const wishlistedProducts = products.filter((item) =>
     wishlist.includes(item.id)
   );
 

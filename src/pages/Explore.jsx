@@ -5,17 +5,23 @@ import ProductCard from '../components/ProductCard';
 import { mockProducts } from '../data/mockProduct';
 
 const CATEGORIES = ['All', 'Outerwear', 'Knitwear', 'Denim', 'Dresses'];
-const SIZES = ['All', 'S', 'M', 'L', 'W31 / L32'];
+const SIZES = ['All', 'S', 'M', 'L', 'XL', 'W31 / L32'];
 
-export default function Explore({ wishlist = [], onToggleWishlist }) {
+export default function Explore({
+  products = mockProducts,
+  wishlist = [],
+  onToggleWishlist,
+}) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedSize, setSelectedSize] = useState('All');
   const [sortBy, setSortBy] = useState('featured');
 
   const filteredProducts = useMemo(() => {
-    return mockProducts
+    return products
       .filter((item) => {
+        if (item.status === 'Sold') return false;
+
         const matchesSearch =
           item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
           item.color.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -34,7 +40,7 @@ export default function Explore({ wishlist = [], onToggleWishlist }) {
         if (sortBy === 'price-desc') return b.price - a.price;
         return 0;
       });
-  }, [searchQuery, selectedCategory, selectedSize, sortBy]);
+  }, [products, searchQuery, selectedCategory, selectedSize, sortBy]);
 
   const hasActiveFilters =
     searchQuery !== '' ||

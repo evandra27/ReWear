@@ -14,7 +14,6 @@ import {
   X,
   Tag,
 } from 'lucide-react';
-import { mockProducts } from '../../data/mockProduct';
 
 const SAMPLE_PRESET_IMAGES = [
   {
@@ -54,15 +53,21 @@ const INITIAL_ORDERS = [
   },
 ];
 
-export default function SellerWardrobe() {
-  const [listings, setListings] = useState(() =>
-    mockProducts.slice(0, 4).map((item, idx) => ({
-      ...item,
-      status: idx === 3 ? 'Sold' : 'Active',
-      tryOnCount: 42 + idx * 19,
-      has3DFit: true,
-    }))
-  );
+const DEFAULT_MEASUREMENTS_BY_SIZE = {
+  S: { chest: '92 cm', length: '62 cm', shoulder: '40 cm' },
+  M: { chest: '102 cm', length: '66 cm', shoulder: '43 cm' },
+  L: { chest: '110 cm', length: '72 cm', shoulder: '46 cm' },
+  XL: { chest: '118 cm', length: '75 cm', shoulder: '49 cm' },
+  'W31 / L32': { waist: '80 cm', length: '102 cm', thigh: '58 cm' },
+};
+
+export default function SellerWardrobe({
+  products = [],
+  onAddProduct,
+  onToggleProductStatus,
+  onDeleteProduct,
+}) {
+  const listings = products;
 
   const [orders, setOrders] = useState(INITIAL_ORDERS);
   const [activeTab, setActiveTab] = useState('listings');
@@ -82,9 +87,7 @@ export default function SellerWardrobe() {
 
   const formatPrice = (val) => {
     const num = Number(val) || 0;
-    return num >= 1000
-      ? `Rp ${num.toLocaleString('id-ID')}`
-      : `$${num.toLocaleString('en-US')}`;
+    return `Rp ${num.toLocaleString('id-ID')}`;
   };
 
   const showToast = (msg) => {
@@ -94,22 +97,28 @@ export default function SellerWardrobe() {
 
   const handleAddListing = (e) => {
     e.preventDefault();
+    const numericPrice = Number(newItem.price) || 175000;
+
     const created = {
       id: `RW-${Math.floor(1000 + Math.random() * 9000)}`,
       title: newItem.title,
       category: newItem.category,
       size: newItem.size,
       condition: newItem.condition,
-      price: Number(newItem.price) || 175000,
+      price: numericPrice,
+      originalPrice: Math.round((numericPrice * 2.4) / 5000) * 5000,
       color: newItem.color,
       seller: '@elena_vintage',
       image: newItem.image || SAMPLE_PRESET_IMAGES[0].url,
+      measurements:
+        DEFAULT_MEASUREMENTS_BY_SIZE[newItem.size] ||
+        DEFAULT_MEASUREMENTS_BY_SIZE.M,
       status: 'Active',
       tryOnCount: 1,
       has3DFit: newItem.has3DFit,
     };
 
-    setListings((prev) => [created, ...prev]);
+    onAddProduct?.(created);
     setIsAddModalOpen(false);
     setNewItem({
       title: '',
@@ -125,18 +134,12 @@ export default function SellerWardrobe() {
   };
 
   const toggleItemStatus = (id) => {
-    setListings((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? { ...item, status: item.status === 'Active' ? 'Sold' : 'Active' }
-          : item
-      )
-    );
+    onToggleProductStatus?.(id);
     showToast('Status ketersediaan item diperbarui.');
   };
 
   const handleDeleteItem = (id) => {
-    setListings((prev) => prev.filter((item) => item.id !== id));
+    onDeleteProduct?.(id);
     showToast('Item dihapus dari lemari jualan.');
   };
 
@@ -203,7 +206,7 @@ export default function SellerWardrobe() {
               <p className="mt-2 font-heading text-2xl font-extrabold">
                 Rp 1.450.000
               </p>
-              <p className="mt-1 text-[11px] text-rewear-secondary font-semibold">
+              <p className="mt-1 text-[11px] font-semibold text-rewear-secondary">
                 +24% dibanding bulan lalu
               </p>
             </div>
@@ -351,7 +354,7 @@ export default function SellerWardrobe() {
                 {/* Action Controls */}
                 <div className="flex flex-wrap items-center gap-2 self-end sm:self-center">
                   <Link
-                    to="/try-on"
+                    to={`/try-on?item=${item.id}`}
                     className="rounded-full border border-rewear-border px-3.5 py-2 text-xs font-semibold text-rewear-charcoal transition hover:border-rewear-primary hover:text-rewear-primary"
                   >
                     Tes Try-On

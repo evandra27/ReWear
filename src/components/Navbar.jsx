@@ -1,10 +1,28 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Search, Heart, ShoppingBag, Sparkles } from 'lucide-react';
+import { Search, Heart, ShoppingBag, Sparkles, LogOut, User } from 'lucide-react';
 
-export default function Navbar({ wishlistCount = 0, cartCount = 0 }) {
+export default function Navbar({
+  user,
+  onLogout,
+  wishlistCount = 0,
+  cartCount = 0,
+}) {
   const location = useLocation();
   const navigate = useNavigate();
   const isSellerMode = location.pathname.startsWith('/seller');
+
+  const handleSellerModeClick = () => {
+    if (!user) {
+      navigate('/auth', {
+        state: {
+          from: '/seller/wardrobe',
+          message: 'Silakan login terlebih dahulu untuk beralih ke Seller Mode.',
+        },
+      });
+      return;
+    }
+    navigate('/seller/wardrobe');
+  };
 
   return (
     <header className="sticky top-0 z-40 border-b border-rewear-border bg-rewear-cream/95 backdrop-blur-sm">
@@ -17,6 +35,7 @@ export default function Navbar({ wishlistCount = 0, cartCount = 0 }) {
 
           <div className="hidden items-center rounded-full bg-rewear-sand p-1 sm:flex">
             <button
+              type="button"
               onClick={() => navigate('/')}
               className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
                 !isSellerMode
@@ -27,7 +46,8 @@ export default function Navbar({ wishlistCount = 0, cartCount = 0 }) {
               Buyer Mode
             </button>
             <button
-              onClick={() => navigate('/seller/wardrobe')}
+              type="button"
+              onClick={handleSellerModeClick}
               className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
                 isSellerMode
                   ? 'bg-rewear-primary text-white shadow-xs'
@@ -38,6 +58,7 @@ export default function Navbar({ wishlistCount = 0, cartCount = 0 }) {
             </button>
           </div>
         </div>
+
         {!isSellerMode && (
           <nav className="hidden items-center gap-7 text-sm font-medium md:flex">
             <Link to="/" className="hover:text-rewear-primary">
@@ -55,6 +76,7 @@ export default function Navbar({ wishlistCount = 0, cartCount = 0 }) {
             </Link>
           </nav>
         )}
+
         <div className="flex items-center gap-3">
           {!isSellerMode && (
             <>
@@ -90,12 +112,33 @@ export default function Navbar({ wishlistCount = 0, cartCount = 0 }) {
             </>
           )}
 
-          <Link
-            to="/auth"
-            className="rounded-full bg-rewear-primary px-5 py-2 text-xs font-semibold text-white transition hover:bg-rewear-primary-dark"
-          >
-            Sign In
-          </Link>
+          {user ? (
+            <div className="flex items-center gap-2">
+              <Link
+                to="/profile"
+                className="inline-flex items-center gap-1.5 rounded-full border border-rewear-border bg-white px-3.5 py-1.5 text-xs font-semibold text-rewear-charcoal transition hover:border-rewear-primary hover:text-rewear-primary"
+                title="Buka Profil & Ukuran 3D Avatar"
+              >
+                <User className="h-3.5 w-3.5 text-rewear-primary" />
+                <span>{user.username}</span>
+              </Link>
+              <button
+                type="button"
+                onClick={onLogout}
+                className="inline-flex items-center gap-1.5 rounded-full border border-rewear-border bg-white px-4 py-2 text-xs font-semibold text-rewear-charcoal transition hover:border-red-300 hover:bg-red-50 hover:text-red-600"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Logout</span>
+              </button>
+            </div>
+          ) : (
+            <Link
+              to="/auth"
+              className="rounded-full bg-rewear-primary px-5 py-2 text-xs font-semibold text-white transition hover:bg-rewear-primary-dark"
+            >
+              Sign In
+            </Link>
+          )}
         </div>
       </div>
     </header>

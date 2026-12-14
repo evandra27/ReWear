@@ -22,6 +22,8 @@ const MEASUREMENT_LABELS = {
 };
 
 export default function ProductDetail({
+  user,
+  products = mockProducts,
   wishlist = [],
   onToggleWishlist,
   cart = [],
@@ -31,7 +33,7 @@ export default function ProductDetail({
   const navigate = useNavigate();
   const [addedFeedback, setAddedFeedback] = useState(false);
 
-  const product = mockProducts.find((item) => item.id === id);
+  const product = products.find((item) => item.id === id);
 
   if (!product) {
     return (
@@ -61,12 +63,24 @@ export default function ProductDetail({
     : 0;
 
   const handleAddToCart = () => {
-    onAddToCart?.(product);
-    setAddedFeedback(true);
-    setTimeout(() => setAddedFeedback(false), 2000);
+    const added = onAddToCart?.(product);
+    if (added) {
+      setAddedFeedback(true);
+      setTimeout(() => setAddedFeedback(false), 2000);
+    }
   };
 
   const handleBuyNow = () => {
+    if (!user) {
+      navigate('/auth', {
+        state: {
+          from: `/product/${product.id}`,
+          message: 'Silakan login terlebih dahulu untuk melakukan pembelian.',
+        },
+      });
+      return;
+    }
+
     if (!isInCart) {
       onAddToCart?.(product);
     }

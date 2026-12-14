@@ -1,5 +1,5 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { Box, Camera, ChevronRight, Leaf, Upload } from 'lucide-react';
 import Footer from '../components/Footer';
 import CameraFitting from '../components/tryon/CameraFitting';
@@ -34,12 +34,29 @@ function initialOutfit(item) {
   return outfit;
 }
 
-export default function VirtualTryOn({ wishlist = [], onToggleWishlist, cart = [], onAddToCart }) {
-  const [params] = useSearchParams();
-  const [mode, setMode] = useState(params.get('mode') === 'avatar' ? 'avatar' : 'live');
-  const [outfit, setOutfit] = useState(() => initialOutfit(findProduct(params.get('item'))));
-  const [selectedId, setSelectedId] = useState(() => params.get('item') || 'RW-8942');
+export default function VirtualTryOn({
+  wishlist = [],
+  onToggleWishlist,
+  cart = [],
+  onAddToCart,
+}) {
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+
+  const modeParam = params.get('mode');
+  const mode =
+    modeParam === 'avatar' || modeParam === 'upload' ? modeParam : 'live';
+
+  const [outfit, setOutfit] = useState(() =>
+    initialOutfit(findProduct(params.get('item')))
+  );
+  const [selectedId, setSelectedId] = useState(
+    () => params.get('item') || 'RW-8942'
+  );
   const [profile, saveProfile] = useBodyProfile();
+  const [profileOverride, setProfileOverride] = useState(
+    () => location.state?.bodyProfile || null
+  );
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
@@ -47,6 +64,35 @@ export default function VirtualTryOn({ wishlist = [], onToggleWishlist, cart = [
     const t = setTimeout(() => setNotice(''), 3200);
     return () => clearTimeout(t);
   }, [notice]);
+
+  const effectiveProfile = useMemo(() => {
+    if (!profileOverride) return profile;
+    return {
+      ...profile,
+      height: profileOverride.height ?? profile?.height,
+      weight: profileOverride.weight ?? profile?.weight,
+      heightCm: profileOverride.height ?? profile?.heightCm,
+      weightKg: profileOverride.weight ?? profile?.weightKg,
+    };
+  }, [profile, profileOverride]);
+
+  const handleSaveProfile = useCallback(
+    (updater) => {
+      setProfileOverride(null);
+      saveProfile?.(updater);
+    },
+    [saveProfile]
+  );
+
+  const handleSelectMode = (nextMode) => {
+    const nextParams = new URLSearchParams(params);
+    if (nextMode === 'live') {
+      nextParams.delete('mode');
+    } else {
+      nextParams.set('mode', nextMode);
+    }
+    setParams(nextParams, { replace: true });
+  };
 
   const notify = useCallback((msg) => setNotice(msg), []);
   const selected = findProduct(selectedId);
@@ -75,13 +121,19 @@ export default function VirtualTryOn({ wishlist = [], onToggleWishlist, cart = [
       notify('Item ini sudah ada di keranjang.');
       return;
     }
-    onAddToCart?.(product);
-    notify(`${product.title} ditambahkan ke keranjang.`);
+    const added = onAddToCart?.(product);
+    if (added) {
+      notify(`${product.title} ditambahkan ke keranjang.`);
+    }
   };
 
   const toggleWishlist = (id) => {
     onToggleWishlist?.(id);
-    notify(wishlist.includes(id) ? 'Dihapus dari wishlist.' : 'Look tersimpan ke wishlist.');
+    notify(
+      wishlist.includes(id)
+        ? 'Dihapus dari wishlist.'
+        : 'Look tersimpan ke wishlist.'
+    );
   };
 
   const header = HEADERS[mode === 'avatar' ? 'avatar' : 'camera'];
@@ -89,34 +141,56 @@ export default function VirtualTryOn({ wishlist = [], onToggleWishlist, cart = [
   return (
     <div className="min-h-screen bg-rewear-cream text-rewear-charcoal">
       <div className="mx-auto max-w-[1400px] px-6 pt-6 pb-4">
-        <nav className="flex items-center gap-1.5 text-xs font-medium text-rewear-charcoal/70" aria-label="Breadcrumb">
-          <Link to="/" className="hover:text-rewear-primary">Home</Link>
+        <nav
+          className="flex items-center gap-1.5 text-xs font-medium text-rewear-charcoal/70"
+          aria-label="Breadcrumb"
+        >
+          <Link to="/" className="hover:text-rewear-primary">
+            Home
+          </Link>
           <ChevronRight className="h-3 w-3" />
-          <Link to="/explore" className="hover:text-rewear-primary">Explore Catalog</Link>
+          <Link to="/explore" className="hover:text-rewear-primary">
+            Explore Catalog
+          </Link>
           <ChevronRight className="h-3 w-3" />
-          <span className="text-rewear-primary">{mode === 'avatar' ? 'Virtual Fitting Studio' : 'AI Virtual Try-On'}</span>
+          <span className="text-rewear-primary">
+            {mode === 'avatar'
+              ? 'Virtual Fitting Studio'
+              : 'AI Virtual Try-On'}
+          </span>
         </nav>
 
         <div className="mt-5 flex flex-col gap-4 border-b border-rewear-border pb-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{header.title}</h1>
+              <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+                {header.title}
+              </h1>
               <span className="rounded-full bg-rewear-secondary/20 px-3 py-1 text-xs font-bold text-rewear-secondary">
                 {header.badge}
               </span>
             </div>
-            <p className="mt-2 max-w-2xl text-sm text-rewear-charcoal/70 sm:text-base">{header.text}</p>
+            <p className="mt-2 max-w-2xl text-sm text-rewear-charcoal/70 sm:text-base">
+              {header.text}
+            </p>
           </div>
 
-          <div className="flex flex-wrap gap-1 rounded-full bg-rewear-sand p-1.5" role="tablist" aria-label="Fitting mode">
+          <div
+            className="flex flex-wrap gap-1 rounded-full bg-rewear-sand p-1.5"
+            role="tablist"
+            aria-label="Fitting mode"
+          >
             {MODES.map(({ key, label, Icon }) => (
               <button
                 key={key}
+                type="button"
                 role="tab"
                 aria-selected={mode === key}
-                onClick={() => setMode(key)}
+                onClick={() => handleSelectMode(key)}
                 className={`flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition sm:text-sm ${
-                  mode === key ? 'bg-rewear-primary text-white shadow-xs' : 'text-rewear-charcoal/70 hover:text-rewear-charcoal'
+                  mode === key
+                    ? 'bg-rewear-primary text-white shadow-xs'
+                    : 'text-rewear-charcoal/70 hover:text-rewear-charcoal'
                 }`}
               >
                 <Icon className="h-4 w-4" />
@@ -137,8 +211,8 @@ export default function VirtualTryOn({ wishlist = [], onToggleWishlist, cart = [
             }
           >
             <AvatarFitting
-              profile={profile}
-              onSaveProfile={saveProfile}
+              profile={effectiveProfile}
+              onSaveProfile={handleSaveProfile}
               outfit={outfit}
               onWear={wear}
               onToggleWear={toggleWear}
@@ -153,7 +227,7 @@ export default function VirtualTryOn({ wishlist = [], onToggleWishlist, cart = [
           <CameraFitting
             key={mode}
             source={mode}
-            profile={profile}
+            profile={effectiveProfile}
             outfit={outfit}
             onWear={wear}
             onToggleWear={toggleWear}
@@ -176,10 +250,14 @@ export default function VirtualTryOn({ wishlist = [], onToggleWishlist, cart = [
               Mindful circular shopping
             </p>
             <p className="mt-1 text-sm">
-              Trying on virtually helps you pick the right size first — fewer returns, and preloved pieces stay in circulation.
+              Trying on virtually helps you pick the right size first — fewer
+              returns, and preloved pieces stay in circulation.
             </p>
           </div>
-          <Link to="/explore" className="text-sm font-bold text-rewear-primary hover:underline">
+          <Link
+            to="/explore"
+            className="text-sm font-bold text-rewear-primary hover:underline"
+          >
             Back to Explore →
           </Link>
         </div>
